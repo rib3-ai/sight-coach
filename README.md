@@ -40,4 +40,13 @@ uv run alembic upgrade head   # migrations (needs Postgres running)
 uv run python scripts/export_openapi.py   # regenerate openapi.json
 ```
 
-`docker compose up` for API, Postgres, Redis and mock SMS will come from `infra/` (Yasmin).
+### Local Postgres and Redis
+
+Until Yasmin's `docker compose up` lands in `infra/`:
+
+```bash
+docker run -d --name c2e-db -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=coach2earn -p 5432:5432 -v c2e-pgdata:/var/lib/postgresql/data postgres:16
+docker run -d --name c2e-redis -p 6379:6379 redis:7
+```
+
+After a reboot, run `docker start c2e-db c2e-redis`. The DB tests (`tests/db/`) create and migrate a separate `coach2earn_test` database. They're skipped if Postgres isn't running.
