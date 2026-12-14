@@ -15,17 +15,8 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Import every module's models so autogenerate sees all tables.
-import app.admin.models  # noqa: E402,F401
-import app.bookings.models  # noqa: E402,F401
-import app.coaches.models  # noqa: E402,F401
-import app.disputes.models  # noqa: E402,F401
-import app.ledger.models  # noqa: E402,F401
-import app.notifications.models  # noqa: E402,F401
-import app.players.models  # noqa: E402,F401
-import app.reviews.models  # noqa: E402,F401
-import app.sessions.models  # noqa: E402,F401
-import app.users.models  # noqa: E402,F401
+# Import every model so autogenerate sees all tables.
+import app.models  # noqa: E402,F401
 from app.core.config import get_settings  # noqa: E402
 from app.core.db import Base  # noqa: E402
 
