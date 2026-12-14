@@ -3,6 +3,7 @@
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -52,4 +53,6 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
-        return _error_response(422, "validation_error", "Invalid request", exc.errors())
+        # jsonable_encoder: errors() can hold raw exceptions (e.g. ValueError in ctx).
+        details = jsonable_encoder(exc.errors(), custom_encoder={Exception: str})
+        return _error_response(422, "validation_error", "Invalid request", details)
