@@ -4,6 +4,25 @@ Any change to a published `/api/v1` endpoint shape needs a version bump and an e
 
 ## Unreleased
 
+### Coach directory live (Phase 1, 2026-12-16)
+- `GET /coaches` (search) and `GET /coaches/{coach_id}` (public profile) now work. Both are public, with no token needed. Search is limited to 120 requests per minute per IP (`429 rate_limited`).
+- **Who's listed:** coaches whose account is active, who aren't suspended, and who have at least one active service matching the filters. Unverified coaches are listed. `verified=true` narrows to identity-verified coaches (tier 1 or higher).
+- **Filters:**
+  - `game` is a slug. `role` is case-insensitive.
+  - `min_price` and `max_price` are minor units in `currency`, a new parameter that defaults to `KES`. `min_price` above `max_price` returns `422 invalid_price_range`.
+  - Also available: `delivery`, `language`, and `available_on`. A coach matches `available_on` if they have a weekly rule or an open slot that day (Nairobi time). A past date returns `422 available_on_in_past`.
+- **Results:**
+  - `from_price_minor` is the cheapest matching service in `currency`.
+  - `rating_avg` stays `null` until a coach has 3 published reviews (show a "new" badge, not 5.0).
+  - `verified_bookings_count` counts completed bookings.
+  - `meta` has `{limit, offset, total}`.
+- **Sorting:**
+  - `relevance` (the default) goes by verification tier, then review count, then completed bookings.
+  - `price_asc` and `price_desc` go by price.
+  - `rating` lists rated coaches first.
+- **`CoachPublicOut`:** gains `availability`. It shows only active services and admin-approved credentials. An unknown or suspended coach returns `404 coach_not_found`.
+- `roles_coached` on `PATCH /coaches/me` is now saved lowercased, with duplicates removed.
+
 ### Coaches live (Phase 1, 2026-12-16)
 - `GET/PATCH /coaches/me`, `POST /coaches/me/services`, `/coaches/me/credentials` and `/coaches/me/availability` now work. They no longer return 501.
 - **Profile:**

@@ -834,7 +834,7 @@
           "coaches"
         ],
         "summary": "Search Coaches",
-        "description": "Public coach directory.",
+        "description": "Public coach directory. Lists coaches with at least one matching active service.",
         "operationId": "search_coaches_api_v1_coaches_get",
         "parameters": [
           {
@@ -862,14 +862,17 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 64
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "Role coached",
               "title": "Role"
-            }
+            },
+            "description": "Role coached"
           },
           {
             "name": "min_price",
@@ -910,6 +913,19 @@
             "description": "Minor units"
           },
           {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Currency for prices and from_price",
+              "default": "KES",
+              "title": "Currency"
+            },
+            "description": "Currency for prices and from_price"
+          },
+          {
             "name": "delivery",
             "in": "query",
             "required": false,
@@ -938,8 +954,10 @@
                   "type": "null"
                 }
               ],
+              "description": "true: identity-verified coaches only",
               "title": "Verified"
-            }
+            },
+            "description": "true: identity-verified coaches only"
           },
           {
             "name": "language",
@@ -948,7 +966,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[a-zA-Z]{2,3}$"
                 },
                 {
                   "type": "null"
@@ -971,8 +990,10 @@
                   "type": "null"
                 }
               ],
+              "description": "Has a weekly rule or open slot on this date",
               "title": "Available On"
-            }
+            },
+            "description": "Has a weekly rule or open slot on this date"
           },
           {
             "name": "sort",
@@ -3693,6 +3714,9 @@
             "type": "array",
             "title": "Verified Credentials"
           },
+          "availability": {
+            "$ref": "#/components/schemas/AvailabilityOut"
+          },
           "rating_avg": {
             "anyOf": [
               {
@@ -3730,11 +3754,13 @@
           "games",
           "services",
           "verified_credentials",
+          "availability",
           "rating_avg",
           "review_count",
           "verified_bookings_count"
         ],
-        "title": "CoachPublicOut"
+        "title": "CoachPublicOut",
+        "description": "Public profile: active services, admin-approved credentials, upcoming availability."
       },
       "CoachRecommendation": {
         "properties": {

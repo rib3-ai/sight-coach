@@ -7,9 +7,9 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
-from app.coaches import service
+from app.coaches import search, service
 from app.coaches.models import Delivery
 from app.coaches.schemas import (
     AvailabilityIn,
@@ -31,6 +31,7 @@ from app.coaches.schemas import (
 from app.core.deps import CurrentCoach, SessionDep
 from app.core.errors import Envelope, ok
 from app.core.pagination import Pagination
+from app.core.ratelimit import rate_limit
 from app.core.stubs import not_implemented
 
 router = APIRouter(tags=["coaches"])
@@ -95,24 +96,49 @@ async def list_my_payouts(user: CurrentCoach, page: Pagination) -> Envelope[list
     not_implemented()
 
 
-@router.get("/coaches")
+@router.get(
+    "/coaches",
+    dependencies=[Depends(rate_limit("coach_search_ip", limit=120, window_s=60))],
+)
 async def search_coaches(
+    session: SessionDep,
     page: Pagination,
     game: Annotated[str | None, Query(description="Game slug, e.g. ea-sports-fc")] = None,
-    role: str | None = None,
+    role: Annotated[str | None, Query(max_length=64, description="Role coached")] = None,
     min_price: Annotated[int | None, Query(ge=0, description="Minor units")] = None,
     max_price: Annotated[int | None, Query(ge=0, description="Minor units")] = None,
+    currency: Annotated[
+        str, Query(pattern=r"^[A-Z]{3}$", description="Currency for prices and from_price")
+    ] = "KES",
     delivery: Delivery | None = None,
-    verified: bool | None = None,
-    language: str | None = None,
-    available_on: date | None = None,
+    verified: Annotated[
+        bool | None, Query(description="true: identity-verified coaches only")
+    ] = None,
+    language: Annotated[str | None, Query(pattern=r"^[a-zA-Z]{2,3}$")] = None,
+    available_on: Annotated[
+        date | None, Query(description="Has a weekly rule or open slot on this date")
+    ] = None,
     sort: CoachSort = CoachSort.RELEVANCE,
 ) -> Envelope[list[CoachSearchResult]]:
-    """Public coach directory."""
-    not_implemented()
+    """Public coach directory. Lists coaches with at least one matching active service."""
+    results, meta = await search.search_coaches(
+        session,
+        page,
+        game=game,
+        role=role,
+        min_price=min_price,
+        max_price=max_price,
+        currency=currency,
+        delivery=delivery,
+        verified=verified,
+        language=language,
+        available_on=available_on,
+        sort=sort,
+    )
+    return ok(results, **meta)
 
 
 @router.get("/coaches/{coach_id}")
-async def get_coach(coach_id: uuid.UUID) -> Envelope[CoachPublicOut]:
+async def get_coach(coach_id: uuid.UUID, session: SessionDep) -> Envelope[CoachPublicOut]:
     """Public coach profile."""
-    not_implemented()
+    return ok(await search.get_public_coach(session, coach_id))

@@ -74,6 +74,12 @@ class CoachGameIn(BaseModel):
     )
     highest_level: str | None = Field(default=None, max_length=64)
 
+    @field_validator("roles_coached")
+    @classmethod
+    def _normalise_roles(cls, v: list[str]) -> list[str]:
+        """Lowercase and dedupe, so the search `role` filter matches reliably."""
+        return list(dict.fromkeys(r.strip().lower() for r in v))
+
 
 class CoachGameOut(APIModel):
     game_id: uuid.UUID
@@ -326,9 +332,12 @@ class CoachSearchResult(APIModel):
 
 
 class CoachPublicOut(CoachProfileBase):
+    """Public profile: active services, admin-approved credentials, upcoming availability."""
+
     games: list[CoachGameOut]
     services: list[CoachServiceOut]
     verified_credentials: list[CredentialOut]
+    availability: AvailabilityOut
     rating_avg: float | None
     review_count: int
     verified_bookings_count: int
