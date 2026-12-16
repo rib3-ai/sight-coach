@@ -3,6 +3,8 @@
 Payment routes (/payments/*, /webhooks/*) are Brian's and are mounted when his module lands.
 """
 
+import uuid
+
 import pytest
 from httpx import AsyncClient
 
@@ -99,7 +101,7 @@ def test_money_creating_admin_routes_require_idempotency_key() -> None:
 
 
 async def test_public_stub_returns_501_envelope(client: AsyncClient) -> None:
-    res = await client.get("/api/v1/coaches")
+    res = await client.get(f"/api/v1/coaches/{uuid.uuid4()}/reviews")
     assert res.status_code == 501
     assert res.json()["data"] is None
     assert res.json()["error"]["code"] == "not_implemented"

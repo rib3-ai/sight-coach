@@ -126,4 +126,6 @@ def make_user(
 
 
 def client_for(app: FastAPI) -> AsyncClient:
-    return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+    """Each client gets its own IP, so rate-limit counters never leak between tests."""
+    ip = f"10.{uuid.uuid4().int % 250}.{uuid.uuid4().int % 250}.{uuid.uuid4().int % 250}"
+    return AsyncClient(transport=ASGITransport(app=app, client=(ip, 50000)), base_url="http://test")

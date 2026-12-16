@@ -4,6 +4,50 @@ Any change to a published `/api/v1` endpoint shape needs a version bump and an e
 
 ## Unreleased
 
+### Coach directory live (Phase 1, 2026-12-16)
+- `GET /coaches` (search) and `GET /coaches/{coach_id}` (public profile) now work. Both are public, with no token needed. Search is limited to 120 requests per minute per IP (`429 rate_limited`).
+- **Who's listed:** coaches whose account is active, who aren't suspended, and who have at least one active service matching the filters. Unverified coaches are listed. `verified=true` narrows to identity-verified coaches (tier 1 or higher).
+- **Filters:**
+  - `game` is a slug. `role` is case-insensitive.
+  - `min_price` and `max_price` are minor units in `currency`, a new parameter that defaults to `KES`. `min_price` above `max_price` returns `422 invalid_price_range`.
+  - Also available: `delivery`, `language`, and `available_on`. A coach matches `available_on` if they have a weekly rule or an open slot that day (Nairobi time). A past date returns `422 available_on_in_past`.
+- **Results:**
+  - `from_price_minor` is the cheapest matching service in `currency`.
+  - `rating_avg` stays `null` until a coach has 3 published reviews (show a "new" badge, not 5.0).
+  - `verified_bookings_count` counts completed bookings.
+  - `meta` has `{limit, offset, total}`.
+- **Sorting:**
+  - `relevance` (the default) goes by verification tier, then review count, then completed bookings.
+  - `price_asc` and `price_desc` go by price.
+  - `rating` lists rated coaches first.
+- **`CoachPublicOut`:** gains `availability`. It shows only active services and admin-approved credentials. An unknown or suspended coach returns `404 coach_not_found`.
+- `roles_coached` on `PATCH /coaches/me` is now saved lowercased, with duplicates removed.
+
+### Coaches live (Phase 1, 2026-12-16)
+- `GET/PATCH /coaches/me`, `POST /coaches/me/services`, `/coaches/me/credentials` and `/coaches/me/availability` now work. They no longer return 501.
+- **Profile:**
+  - The first `PATCH /coaches/me` creates the profile and needs `display_name`. Before that, every `/coaches/me*` route returns `404 coach_profile_not_found`.
+  - `games`, when sent, replaces the coach's games list. Removing a game that has active services gives `409 game_in_use`.
+  - `languages` are lowercase ISO codes (`en`, `sw`), with duplicates removed.
+  - The coach must offer online, in-person or both (`422 no_delivery_mode`). They can't stop offering a mode while they have active services of it (`409 active_services_conflict`).
+- **`CoachProfileOut` changed:** it now includes `can_take_paid_bookings`, `games`, `services`, `credentials` (every review status) and `availability`. `CoachPublicOut` no longer inherits these fields.
+- **Services:**
+  - Types are limited to the MVP set: `discovery_call`, `single_session`, `gameplay_review`, `weekly_package`. Anything else returns 422.
+  - Only discovery calls and pro bono services can be free.
+  - Single-session types need `session_count = 1`, and weekly packages at least 2.
+  - `deposit_percent` is allowed only for paid in-person services.
+  - The game must be on the coach's profile (`422 game_not_in_profile`), and the delivery mode must be offered (`422 delivery_not_offered`).
+- **Credentials:**
+  - Always created as `pending`. An unverified or rejected coach moves to `verification_status: pending`. The verification tier changes only by admin.
+  - `evidence_url` must be https.
+  - Each submission emits `coach.verification_submitted`.
+  - Suspended coaches get `403 coach_suspended`.
+- **Availability:**
+  - The POST replaces the weekly rules and upcoming slots, and returns `{rules, slots}`.
+  - Rule times are local to `timezone`, which must be an IANA name and defaults to `Africa/Nairobi`.
+  - Slot datetimes must include an offset, be in the future, and be at most 24h long.
+  - Overlapping rules or slots return 422.
+
 ### Players live (Phase 1, 2026-12-16)
 - `GET /me` now works. It returns the logged-in user's account (`MeOut`).
 - **Local only:** `POST /api/v1/dev/login` with `{"phone": "07…", "role": "player|coach|admin"}` returns an access token without OTP and creates the user if the phone is new. It exists only when `ENVIRONMENT=local`, isn't in `openapi.json`, and will be removed when real auth ships. Don't build production screens against it.
