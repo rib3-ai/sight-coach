@@ -50,3 +50,16 @@ docker run -d --name c2e-redis -p 6379:6379 redis:7
 ```
 
 After a reboot, run `docker start c2e-db c2e-redis`. The DB tests (`tests/db/`) create and migrate a separate `coach2earn_test` database. They're skipped if Postgres isn't running.
+
+### Logging in locally (dev-only, until real auth ships)
+
+With `ENVIRONMENT=local`, get a token without OTP, then use it as `Authorization: Bearer <token>`
+(or paste it into the **Authorize** button at http://localhost:8000/docs):
+
+```bash
+curl -s -X POST localhost:8000/api/v1/dev/login \
+  -H 'content-type: application/json' \
+  -d '{"phone": "0712345678", "role": "player"}'   # role: player | coach | admin
+```
+
+The route doesn't exist outside `local` and is excluded from `openapi.json`.

@@ -37,6 +37,9 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    # Fetch server defaults (created_at, updated_at) with RETURNING on insert/update, so
+    # reading them after commit never triggers a lazy load (which fails under asyncio).
+    __mapper_args__ = {"eager_defaults": True}
     type_annotation_map = {
         datetime: DateTime(timezone=True),
         dict[str, Any]: JSONB,

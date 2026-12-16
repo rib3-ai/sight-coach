@@ -198,6 +198,7 @@
           "auth"
         ],
         "summary": "Me",
+        "description": "The logged-in user's account.",
         "operationId": "me_api_v1_me_get",
         "responses": {
           "200": {
@@ -248,6 +249,7 @@
           "players"
         ],
         "summary": "Update My Profile",
+        "description": "Creates the profile on first call (display_name required). date_of_birth is set once.",
         "operationId": "update_my_profile_api_v1_players_me_patch",
         "requestBody": {
           "content": {
@@ -340,6 +342,7 @@
           "players"
         ],
         "summary": "Add Passport Entry",
+        "description": "Self-reported entry. Only coach- or organiser-confirmed entries count as verified.",
         "operationId": "add_passport_entry_api_v1_players_me_passport_entries_post",
         "requestBody": {
           "content": {
@@ -433,6 +436,7 @@
           "players"
         ],
         "summary": "Get Player",
+        "description": "Limited public view. Coaches see more only with the player's consent (Phase 2).",
         "operationId": "get_player_api_v1_players__player_id__get",
         "security": [
           {
@@ -6166,6 +6170,7 @@
           "title": {
             "type": "string",
             "maxLength": 200,
+            "minLength": 2,
             "title": "Title"
           },
           "game_id": {
@@ -6202,7 +6207,8 @@
                 "type": "null"
               }
             ],
-            "title": "Evidence Url"
+            "title": "Evidence Url",
+            "description": "https link, e.g. YouTube, Twitch or TikTok"
           }
         },
         "type": "object",
@@ -6211,7 +6217,7 @@
           "title"
         ],
         "title": "PassportEntryIn",
-        "description": "Players add self-reported entries only; coaches and organisers confirm them."
+        "description": "Players add self-reported entries only; coaches and organisers confirm them (10.6)."
       },
       "PassportEntryOut": {
         "properties": {
@@ -6471,7 +6477,13 @@
           "platform": {
             "type": "string",
             "maxLength": 32,
-            "title": "Platform"
+            "minLength": 1,
+            "title": "Platform",
+            "examples": [
+              "playstation",
+              "xbox",
+              "pc"
+            ]
           },
           "in_game_id": {
             "anyOf": [
@@ -6532,6 +6544,11 @@
       },
       "PlayerGameOut": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "game_id": {
             "type": "string",
             "format": "uuid",
@@ -6539,14 +6556,12 @@
           },
           "platform": {
             "type": "string",
-            "maxLength": 32,
             "title": "Platform"
           },
           "in_game_id": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 64
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6557,8 +6572,7 @@
           "rank": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 64
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6569,8 +6583,7 @@
           "role_or_position": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 64
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6581,27 +6594,24 @@
           "years_playing": {
             "anyOf": [
               {
-                "type": "integer",
-                "maximum": 60.0,
-                "minimum": 0.0
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Years Playing"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
           }
         },
         "type": "object",
         "required": [
+          "id",
           "game_id",
           "platform",
-          "id"
+          "in_game_id",
+          "rank",
+          "role_or_position",
+          "years_playing"
         ],
         "title": "PlayerGameOut"
       },
@@ -6671,12 +6681,49 @@
             "title": "Availability Notes"
           },
           "is_minor": {
-            "type": "boolean",
-            "title": "Is Minor"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Minor",
+            "description": "null until date_of_birth is set"
           },
           "guardian_consent_verified": {
             "type": "boolean",
             "title": "Guardian Consent Verified"
+          },
+          "can_book": {
+            "type": "boolean",
+            "title": "Can Book",
+            "description": "false until date_of_birth is set, and for minors until guardian consent is verified"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerGameOut"
+            },
+            "type": "array",
+            "title": "Games"
+          },
+          "passport_entries": {
+            "items": {
+              "$ref": "#/components/schemas/PassportEntryOut"
+            },
+            "type": "array",
+            "title": "Passport Entries"
+          },
+          "latest_coachability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoachabilityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6690,9 +6737,14 @@
           "is_free_agent",
           "availability_notes",
           "is_minor",
-          "guardian_consent_verified"
+          "guardian_consent_verified",
+          "can_book",
+          "games",
+          "passport_entries",
+          "latest_coachability"
         ],
-        "title": "PlayerProfileOut"
+        "title": "PlayerProfileOut",
+        "description": "The player's own full view."
       },
       "PlayerProfileUpdate": {
         "properties": {
@@ -6770,7 +6822,8 @@
           }
         },
         "type": "object",
-        "title": "PlayerProfileUpdate"
+        "title": "PlayerProfileUpdate",
+        "description": "Partial update. The first PATCH creates the profile and must include display_name.\n\ndate_of_birth can be set once by the player; changing it later needs an admin, so a\nminor cannot edit it to skip guardian consent."
       },
       "PlayerPublicOut": {
         "properties": {
@@ -6823,7 +6876,7 @@
           "verified_passport_entries"
         ],
         "title": "PlayerPublicOut",
-        "description": "Limited public view. Coaches see more only with the player's consent."
+        "description": "Limited public view. Coaches see more only with the player's consent.\n\ncounty is hidden for minors."
       },
       "RefreshRequest": {
         "properties": {
