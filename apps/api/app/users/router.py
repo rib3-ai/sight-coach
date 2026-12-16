@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, status
 
 from app.core.deps import CurrentUser
-from app.core.errors import Envelope
+from app.core.errors import Envelope, ok
 from app.core.ratelimit import rate_limit
 from app.core.stubs import not_implemented
 from app.users.schemas import MeOut, OTPRequest, OTPRequested, OTPVerify, RefreshRequest, TokenPair
@@ -46,4 +46,5 @@ async def logout(body: RefreshRequest, user: CurrentUser) -> None:
 
 @router.get("/me")
 async def me(user: CurrentUser) -> Envelope[MeOut]:
-    not_implemented()
+    """The logged-in user's account."""
+    return ok(MeOut.model_validate(user))
