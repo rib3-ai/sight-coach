@@ -9,6 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
+from app.coaches import service
 from app.coaches.models import Delivery
 from app.coaches.schemas import (
     AvailabilityIn,
@@ -27,8 +28,8 @@ from app.coaches.schemas import (
     PayoutMethodOut,
     PayoutOut,
 )
-from app.core.deps import CurrentCoach
-from app.core.errors import Envelope
+from app.core.deps import CurrentCoach, SessionDep
+from app.core.errors import Envelope, ok
 from app.core.pagination import Pagination
 from app.core.stubs import not_implemented
 
@@ -36,31 +37,46 @@ router = APIRouter(tags=["coaches"])
 
 
 @router.get("/coaches/me")
-async def get_my_coach_profile(user: CurrentCoach) -> Envelope[CoachProfileOut]:
-    not_implemented()
+async def get_my_coach_profile(
+    session: SessionDep, user: CurrentCoach
+) -> Envelope[CoachProfileOut]:
+    profile = await service.require_profile(session, user)
+    return ok(await service.build_profile_out(session, profile))
 
 
 @router.patch("/coaches/me")
 async def update_my_coach_profile(
-    body: CoachProfileUpdate, user: CurrentCoach
+    body: CoachProfileUpdate, session: SessionDep, user: CurrentCoach
 ) -> Envelope[CoachProfileOut]:
-    not_implemented()
+    """Creates the profile on first call (display_name required). `games` replaces the list."""
+    profile = await service.upsert_profile(session, user, body)
+    return ok(await service.build_profile_out(session, profile))
 
 
 @router.post("/coaches/me/services", status_code=status.HTTP_201_CREATED)
-async def create_service(body: CoachServiceIn, user: CurrentCoach) -> Envelope[CoachServiceOut]:
-    not_implemented()
+async def create_service(
+    body: CoachServiceIn, session: SessionDep, user: CurrentCoach
+) -> Envelope[CoachServiceOut]:
+    """The game must be on the coach's profile, and the delivery mode must be offered."""
+    row = await service.create_service(session, user, body)
+    return ok(CoachServiceOut.model_validate(row))
 
 
 @router.post("/coaches/me/credentials", status_code=status.HTTP_201_CREATED)
-async def submit_credential(body: CredentialIn, user: CurrentCoach) -> Envelope[CredentialOut]:
-    """Emits coach.verification_submitted."""
-    not_implemented()
+async def submit_credential(
+    body: CredentialIn, session: SessionDep, user: CurrentCoach
+) -> Envelope[CredentialOut]:
+    """Queues the credential for admin review. Emits coach.verification_submitted."""
+    row = await service.submit_credential(session, user, body)
+    return ok(CredentialOut.model_validate(row))
 
 
 @router.post("/coaches/me/availability")
-async def set_availability(body: AvailabilityIn, user: CurrentCoach) -> Envelope[AvailabilityOut]:
-    not_implemented()
+async def set_availability(
+    body: AvailabilityIn, session: SessionDep, user: CurrentCoach
+) -> Envelope[AvailabilityOut]:
+    """Replaces weekly rules and upcoming one-off slots."""
+    return ok(await service.replace_availability(session, user, body))
 
 
 @router.get("/coaches/me/earnings", tags=["payouts"])

@@ -509,6 +509,7 @@
           "coaches"
         ],
         "summary": "Update My Coach Profile",
+        "description": "Creates the profile on first call (display_name required). `games` replaces the list.",
         "operationId": "update_my_coach_profile_api_v1_coaches_me_patch",
         "requestBody": {
           "content": {
@@ -555,6 +556,7 @@
           "coaches"
         ],
         "summary": "Create Service",
+        "description": "The game must be on the coach's profile, and the delivery mode must be offered.",
         "operationId": "create_service_api_v1_coaches_me_services_post",
         "requestBody": {
           "content": {
@@ -601,7 +603,7 @@
           "coaches"
         ],
         "summary": "Submit Credential",
-        "description": "Emits coach.verification_submitted.",
+        "description": "Queues the credential for admin review. Emits coach.verification_submitted.",
         "operationId": "submit_credential_api_v1_coaches_me_credentials_post",
         "requestBody": {
           "content": {
@@ -648,6 +650,7 @@
           "coaches"
         ],
         "summary": "Set Availability",
+        "description": "Replaces weekly rules and upcoming one-off slots.",
         "operationId": "set_availability_api_v1_coaches_me_availability_post",
         "requestBody": {
           "content": {
@@ -2769,6 +2772,7 @@
               "$ref": "#/components/schemas/AvailabilityRuleIn"
             },
             "type": "array",
+            "maxItems": 50,
             "title": "Rules",
             "default": []
           },
@@ -2777,6 +2781,7 @@
               "$ref": "#/components/schemas/AvailabilitySlotIn"
             },
             "type": "array",
+            "maxItems": 200,
             "title": "Slots",
             "default": []
           }
@@ -2789,17 +2794,18 @@
         "properties": {
           "rules": {
             "items": {
-              "$ref": "#/components/schemas/AvailabilityRuleIn"
+              "$ref": "#/components/schemas/AvailabilityRuleOut"
             },
             "type": "array",
             "title": "Rules"
           },
           "slots": {
             "items": {
-              "$ref": "#/components/schemas/AvailabilitySlotIn"
+              "$ref": "#/components/schemas/AvailabilitySlotOut"
             },
             "type": "array",
-            "title": "Slots"
+            "title": "Slots",
+            "description": "Upcoming slots only"
           }
         },
         "type": "object",
@@ -2830,11 +2836,13 @@
           },
           "timezone": {
             "type": "string",
+            "maxLength": 64,
             "title": "Timezone",
             "default": "Africa/Nairobi"
           },
           "capacity": {
             "type": "integer",
+            "maximum": 50.0,
             "minimum": 1.0,
             "title": "Capacity",
             "default": 1
@@ -2847,6 +2855,41 @@
           "end_time"
         ],
         "title": "AvailabilityRuleIn"
+      },
+      "AvailabilityRuleOut": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "title": "Weekday"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "time",
+            "title": "End Time"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "start_time",
+          "end_time",
+          "timezone",
+          "capacity"
+        ],
+        "title": "AvailabilityRuleOut"
       },
       "AvailabilitySlotIn": {
         "properties": {
@@ -2862,11 +2905,13 @@
           },
           "timezone": {
             "type": "string",
+            "maxLength": 64,
             "title": "Timezone",
             "default": "Africa/Nairobi"
           },
           "capacity": {
             "type": "integer",
+            "maximum": 50.0,
             "minimum": 0.0,
             "title": "Capacity",
             "description": "0 blocks the time",
@@ -2879,6 +2924,36 @@
           "ends_at"
         ],
         "title": "AvailabilitySlotIn"
+      },
+      "AvailabilitySlotOut": {
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_at",
+          "ends_at",
+          "timezone",
+          "capacity"
+        ],
+        "title": "AvailabilitySlotOut"
       },
       "BookingCancel": {
         "properties": {
@@ -3183,6 +3258,43 @@
         ],
         "title": "ChecklistItem"
       },
+      "CoachGameIn": {
+        "properties": {
+          "game_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Game Id"
+          },
+          "roles_coached": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Roles Coached",
+            "default": []
+          },
+          "highest_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "game_id"
+        ],
+        "title": "CoachGameIn"
+      },
       "CoachGameOut": {
         "properties": {
           "game_id": {
@@ -3298,6 +3410,35 @@
           "verification_tier": {
             "type": "integer",
             "title": "Verification Tier"
+          },
+          "can_take_paid_bookings": {
+            "type": "boolean",
+            "title": "Can Take Paid Bookings",
+            "description": "Needs verification tier 1 or higher"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/CoachGameOut"
+            },
+            "type": "array",
+            "title": "Games"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/CoachServiceOut"
+            },
+            "type": "array",
+            "title": "Services"
+          },
+          "credentials": {
+            "items": {
+              "$ref": "#/components/schemas/CredentialOut"
+            },
+            "type": "array",
+            "title": "Credentials"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/AvailabilityOut"
           }
         },
         "type": "object",
@@ -3313,9 +3454,15 @@
           "offers_in_person",
           "travel_radius_km",
           "verification_status",
-          "verification_tier"
+          "verification_tier",
+          "can_take_paid_bookings",
+          "games",
+          "services",
+          "credentials",
+          "availability"
         ],
-        "title": "CoachProfileOut"
+        "title": "CoachProfileOut",
+        "description": "The coach's own full view, including services and credentials of every status."
       },
       "CoachProfileUpdate": {
         "properties": {
@@ -3360,9 +3507,15 @@
             "anyOf": [
               {
                 "items": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}$",
+                  "examples": [
+                    "en",
+                    "sw"
+                  ]
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 10
               },
               {
                 "type": "null"
@@ -3416,10 +3569,26 @@
               }
             ],
             "title": "Travel Radius Km"
+          },
+          "games": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CoachGameIn"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Games"
           }
         },
         "type": "object",
-        "title": "CoachProfileUpdate"
+        "title": "CoachProfileUpdate",
+        "description": "Partial update. The first PATCH creates the profile and must include display_name.\n\n`games`, when sent, replaces the coach's whole games list."
       },
       "CoachPublicOut": {
         "properties": {
@@ -3840,6 +4009,7 @@
           "title": {
             "type": "string",
             "maxLength": 160,
+            "minLength": 2,
             "title": "Title"
           },
           "description": {
@@ -3858,13 +4028,14 @@
             "type": "integer",
             "maximum": 600.0,
             "exclusiveMinimum": 0.0,
-            "title": "Duration Min"
+            "title": "Duration Min",
+            "description": "Length of one session"
           },
           "price_minor": {
             "type": "integer",
             "minimum": 0.0,
             "title": "Price Minor",
-            "description": "Integer minor units (cents). Never floats."
+            "description": "Total price the player pays, all sessions"
           },
           "currency": {
             "type": "string",
@@ -3893,7 +4064,8 @@
                 "type": "null"
               }
             ],
-            "title": "Deposit Percent"
+            "title": "Deposit Percent",
+            "description": "In-person services only"
           },
           "is_pro_bono": {
             "type": "boolean",
@@ -4176,6 +4348,7 @@
           "title": {
             "type": "string",
             "maxLength": 200,
+            "minLength": 2,
             "title": "Title"
           },
           "issuer": {
